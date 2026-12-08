@@ -1,15 +1,45 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Input from './Input'
+import { api } from '../api/api'
+import { getErrorMessage } from '../utils/getErrorMessage'
+import { useItemStore } from '../store/useItemStore'
 
 const CreateItem = () => {
+    const [error, setError] = useState('')
+    const navigate = useNavigate()
+    const getItems = useItemStore((state) => state.getItems)
+
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+        setError('')
+
+        const item = {
+            title: e.target.title.value,
+            description: e.target.description.value,
+            price: Number(e.target.price.value),
+        }
+        if (e.target.imageUrl.value) item.imageUrl = e.target.imageUrl.value
+
+        try {
+            await api.sendItems(item)
+            await getItems()
+            navigate('/')
+        } catch (err) {
+            setError(getErrorMessage(err))
+        }
+    }
+
     return (
         <div className="container">
             <div className="page-header">
                 <h1>Создать новый товар</h1>
             </div>
 
+            {error && <div className="alert alert-error active">{error}</div>}
+
             <div className="form-container">
-                <form id="create-item-form">
+                <form id="create-item-form" onSubmit={handleSubmit}>
                     <div className="form-group">
                         <label className="form-label">
                             Название товара <span className="required">*</span>
@@ -22,9 +52,6 @@ const CreateItem = () => {
                             maxLength="100"
                             required
                         />
-                        <div className="char-counter">
-                            <span className="current">0</span> / 100
-                        </div>
                     </div>
 
                     <div className="form-group">
@@ -37,13 +64,6 @@ const CreateItem = () => {
                             placeholder="Подробно опишите товар, его состояние, характеристики..."
                             maxLength="1000"
                             required></textarea>
-                        <div className="char-counter">
-                            <span className="current">0</span> / 1000
-                        </div>
-                        <div className="form-hint">
-                            Чем подробнее описание, тем больше шансов продать
-                            товар
-                        </div>
                     </div>
 
                     <div className="form-group">
@@ -62,9 +82,6 @@ const CreateItem = () => {
                             />
                             <span className="input-prefix">₽</span>
                         </div>
-                        <div className="form-hint">
-                            Укажите минимальную цену, с которой начнутся торги
-                        </div>
                     </div>
 
                     <div className="form-group">
@@ -75,16 +92,10 @@ const CreateItem = () => {
                             name="imageUrl"
                             placeholder="https://example.com/image.jpg"
                         />
-                        <div className="form-hint">
-                            Вставьте ссылку на изображение товара (опционально)
-                        </div>
-                        <div className="image-preview" id="image-preview">
-                            <img src="" alt="Предпросмотр" />
-                        </div>
                     </div>
 
                     <div className="form-actions">
-                        <Link href="/" className="btn-cancel">
+                        <Link to="/" className="btn-cancel">
                             Отмена
                         </Link>
                         <button type="submit" className="btn-submit">
